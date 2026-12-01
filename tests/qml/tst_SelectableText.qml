@@ -41,4 +41,19 @@ TestCase {
         verify(title.selectByMouse);
         verify(title.height <= Math.ceil(title.lineHeight * 2));
     }
+
+    function test_track_url_validation() {
+        title.trackUrl = "https://music.youtube.com/watch?v=dQw4w9WgXcQ";
+        compare(title.validTrackUrl, "https://music.youtube.com/watch?v=dQw4w9WgXcQ");
+        compare(title.trackProvider, "youtube_music");
+        title.trackUrl = "https://open.spotify.com/track/1234";
+        compare(title.validTrackUrl, "https://open.spotify.com/track/1234");
+        compare(title.trackProvider, "spotify");
+        title.trackUrl = "http://insecure.example/track";
+        compare(title.validTrackUrl, "");
+        compare(title.trackProvider, "");
+        title.trackUrl = "javascript:alert(1)";
+        compare(title.validTrackUrl, "");
+        title.trackUrl = "";
+    }
 }

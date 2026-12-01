@@ -10,6 +10,9 @@ QQC.TextArea {
     property int maximumLines: 1
     property string trackTitle: ""
     property string trackArtist: ""
+    property string trackUrl: ""
+    readonly property string validTrackUrl: TrackActions.safeTrackUrl(field.trackUrl)
+    readonly property string trackProvider: TrackActions.trackProvider(field.validTrackUrl)
     readonly property real lineHeight: metrics.lineSpacing
     Layout.fillWidth: true
     implicitHeight: Math.min(contentHeight, Math.ceil(lineHeight * maximumLines))
@@ -47,7 +50,17 @@ QQC.TextArea {
             enabled: field.text.length > 0
             onTriggered: { field.forceActiveFocus(); field.selectAll(); }
         }
-        QQC.MenuSeparator { visible: field.trackTitle.length > 0 }
+        QQC.MenuSeparator { visible: field.trackTitle.length > 0 || field.validTrackUrl.length > 0 }
+        QQC.MenuItem {
+            id: openTrackItem
+            visible: field.validTrackUrl.length > 0
+            icon.name: "open-link-symbolic"
+            text: field.trackProvider === "youtube_music" ? L10n.tr(Qt.locale(), "Open in YouTube Music")
+                : field.trackProvider === "youtube" ? L10n.tr(Qt.locale(), "Open in YouTube")
+                : field.trackProvider === "spotify" ? L10n.tr(Qt.locale(), "Open in Spotify")
+                : L10n.tr(Qt.locale(), "Open track")
+            onTriggered: Qt.openUrlExternally(field.validTrackUrl)
+        }
         QQC.MenuItem {
             visible: field.trackTitle.length > 0
             text: L10n.tr(Qt.locale(), "Copy artist and title")

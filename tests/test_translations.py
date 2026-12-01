@@ -59,10 +59,12 @@ Item {{
         messages = set()
         for path in (ROOT / "package/contents").rglob("*.qml"):
             messages.update(re.findall(r'L10n.tr\(Qt.locale\(\), "([^"]+)"', path.read_text()))
-        service = "\n".join((ROOT / "backend/kcromecast" / name).read_text() for name in ("service.py", "sleep.py", "spotify.py"))
+        backend_files = [ROOT / "backend/kcromecast" / name for name in ("service.py", "sleep.py", "spotify.py", "youtube.py")]
+        service = "\n".join(path.read_text() for path in backend_files if path.exists())
         messages.update(re.findall(r'raise ValueError\("([^"]+)"\)', service))
-        messages.update(re.findall(r'self.error = "([^"]+)"', service))
+        messages.update(re.findall(r'self\.error = "([^"]+)"', service))
         messages.update(re.findall(r'\{"error": "([^"]+)"\}', service))
+        messages.update(re.findall(r'"reason": "([^"]+)"', service))
         for message in sorted(messages):
             with self.subTest(message=message):
                 self.assertEqual(catalogs["en"].gettext(message), message)

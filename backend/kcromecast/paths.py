@@ -11,3 +11,11 @@ def xdg_path(variable, fallback):
 CONFIG_DIR = xdg_path("XDG_CONFIG_HOME", ".config") / "kcromecast"
 DATA_DIR = xdg_path("XDG_DATA_HOME", ".local/share") / "kcromecast"
 CACHE_DIR = xdg_path("XDG_CACHE_HOME", ".cache") / "kcromecast"
+
+
+def config_dir() -> Path:
+    return CONFIG_DIR
+
+
+def youtube_path() -> Path:
+    return config_dir() / "youtube.json"

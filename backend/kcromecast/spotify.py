@@ -12,7 +12,33 @@ import requests
 
 from .storage import read_json, write_json
 
-SCOPES = "user-read-playback-state user-modify-playback-state"
+SCOPES = "user-read-playback-state user-modify-playback-state user-library-read user-library-modify"
+_SAVED_CACHE_TTL = 180.0
+_SAVED_CACHE_MAX = 256
+
+
+def _spotify_track_url(item):
+    if not isinstance(item, dict):
+        return ""
+    external = item.get("external_urls")
+    url = external.get("spotify", "") if isinstance(external, dict) else ""
+    return url if isinstance(url, str) and url.startswith("https://open.spotify.com/") else ""
+
+
+def _spotify_queue_item(item, current=False):
+    if not isinstance(item, dict):
+        return None
+    artists = item.get("artists") if isinstance(item.get("artists"), list) else []
+    album = item.get("album") if isinstance(item.get("album"), dict) else {}
+    return {
+        "id": str(item.get("id") or item.get("uri") or ""),
+        "title": str(item.get("name") or ""),
+        "artist": ", ".join(a.get("name", "") for a in artists if isinstance(a, dict) and a.get("name")),
+        "album": str(album.get("name") or ""),
+        "duration": max(0.0, (item.get("duration_ms") or 0) / 1000.0),
+        "current": bool(current),
+        "url": _spotify_track_url(item),
+    }
 
 
 class SpotifyConnect:
@@ -27,6 +53,8 @@ class SpotifyConnect:
         self.pending = None
         self.devices, self.playback = [], {}
         self.artwork_files = {}
+        self.saved_tracks = {}
+        self.library_blocked = False
         self.sampled_at = time.monotonic()
         self.error = ""
         self.retry_at = 0
@@ -96,6 +124,8 @@ class SpotifyConnect:
                 credentials["client_id"] = client_id
                 # A different authorization must never retain an old account's refresh token.
                 credentials.pop("refresh_token", None)
+                self.saved_tracks.clear()
+                self.library_blocked = False
             if data.get("refresh_token"):
                 credentials["refresh_token"] = data["refresh_token"]
             write_json(self.path, credentials)
@@ -108,6 +138,8 @@ class SpotifyConnect:
                 client_id = self.credentials.get("client_id", "")
                 self.credentials = {"client_id": client_id}
                 self.pending, self.devices, self.playback, self.error = None, [], {}, ""
+                self.saved_tracks.clear()
+                self.library_blocked = False
                 write_json(self.path, self.credentials)
         self.wake()
         self.changed()
@@ -126,6 +158,8 @@ class SpotifyConnect:
             with self.lock:
                 self.credentials = {"client_id": credentials["client_id"]}
                 self.devices, self.playback = [], {}
+                self.saved_tracks.clear()
+                self.library_blocked = False
                 self.error = "Spotify sign-in expired. Try again."
                 write_json(self.path, self.credentials)
             self.changed()
@@ -134,7 +168,7 @@ class SpotifyConnect:
         self._save_tokens(response.json())
         return self.credentials["access_token"]
 
-    def api(self, method, endpoint, **kwargs):
+    def api(self, method, endpoint, expect_list=False, **kwargs):
         with self.api_lock:
             if time.monotonic() < self.retry_at:
                 raise ValueError(self.retry_message)
@@ -170,15 +204,41 @@ class SpotifyConnect:
                 if response.status_code >= 400:
                     raise ValueError("Spotify did not respond. Try again.")
                 if response.status_code == 204 or not response.content:
-                    return {}
+                    return [] if expect_list else {}
                 try:
                     data = response.json()
                 except ValueError:
                     raise ValueError("Spotify did not respond. Try again.") from None
-                if not isinstance(data, dict):
+                expected_type = list if expect_list else dict
+                if not isinstance(data, expected_type):
                     raise ValueError("Spotify did not respond. Try again.")
                 return data
         raise ValueError("Spotify sign-in expired. Try again.")
+
+    def _store_saved(self, uri, saved):
+        with self.lock:
+            if len(self.saved_tracks) >= _SAVED_CACHE_MAX and uri not in self.saved_tracks:
+                self.saved_tracks.pop(next(iter(self.saved_tracks)))
+            self.saved_tracks[uri] = (bool(saved), time.monotonic())
+
+    def _refresh_saved_status(self, uri):
+        if not isinstance(uri, str) or not uri.startswith("spotify:track:"):
+            return
+        now = time.monotonic()
+        with self.lock:
+            if self.library_blocked:
+                return
+            cached = self.saved_tracks.get(uri)
+            if cached and (now - cached[1]) < _SAVED_CACHE_TTL:
+                return
+        try:
+            result = self.api("GET", "me/library/contains", expect_list=True, params={"uris": uri})
+            if result and isinstance(result[0], bool):
+                self._store_saved(uri, result[0])
+        except (ValueError, requests.RequestException) as exc:
+            if "permission" in str(exc).lower() or "premium" in str(exc).lower():
+                with self.lock:
+                    self.library_blocked = True
 
     def refresh(self):
         # Keep the credential generation stable through publication/disconnect.
@@ -191,6 +251,7 @@ class SpotifyConnect:
             with self.lock:
                 self.devices, self.playback = devices, playback
                 self.sampled_at, self.error = time.monotonic(), ""
+            self._refresh_saved_status(item.get("uri", ""))
             with self.lock:
                 cached = self.artwork_files.get(url)
             if url and (not cached or not Path(unquote(urlsplit(cached).path)).is_file()):
@@ -213,6 +274,7 @@ class SpotifyConnect:
                     continue
                 current = device["id"] == active
                 item = (playback.get("item") or {}) if current else {}
+                item_uri = item.get("uri") if isinstance(item.get("uri"), str) else ""
                 album = item.get("album") or {}
                 images = album.get("images") or item.get("images") or []
                 artwork = next((self.artwork_files.get(image.get("url"), "") for image in images
@@ -225,20 +287,107 @@ class SpotifyConnect:
                 restrictions = (playback.get("actions") or {}).get("disallows", {}) if current else {}
                 allowed = not device.get("is_restricted") and not self.error
                 volume = device.get("volume_percent")
-                result.append({"id": "spotify:" + device["id"], "name": device.get("name") or "Spotify",
-                    "model": device.get("type", ""), "group": False, "transport": "spotify",
-                    "connected": allowed, "connection": "CONNECTED" if allowed else "RESTRICTED",
+                can_pause = allowed and not restrictions.get("pausing", False)
+                can_seek = allowed and current and duration > 0 and not restrictions.get("seeking", False)
+                can_next = allowed and current and not restrictions.get("skipping_next", False)
+                can_previous = allowed and current and not restrictions.get("skipping_prev", False)
+                can_volume = allowed and volume is not None and device.get("supports_volume", True)
+                can_like = bool(allowed and current and item_uri.startswith("spotify:track:"))
+                saved = self.saved_tracks.get(item_uri)
+                rating = "like" if (can_like and saved and saved[0]) else ""
+                can_shuffle = bool(allowed and not restrictions.get("toggling_shuffle", False))
+                shuffle = bool(playback.get("shuffle_state", False)) if current else False
+                can_repeat = bool(
+                    allowed and not (
+                        restrictions.get("toggling_repeat_context", False)
+                        and restrictions.get("toggling_repeat_track", False)
+                    )
+                )
+                raw_repeat = playback.get("repeat_state", "off") if current else "off"
+                repeat = raw_repeat if raw_repeat in ("off", "track", "context") else "off"
+                can_queue = bool(allowed)
+                supported_commands = []
+                for flag, name in (
+                    (can_pause, "pause"),
+                    (can_seek, "seek"),
+                    (can_next, "queue_next"),
+                    (can_previous, "queue_prev"),
+                    (can_volume, "volume"),
+                    (can_like, "like"),
+                    (can_shuffle, "shuffle"),
+                    (can_repeat, "repeat"),
+                    (can_queue, "queue"),
+                ):
+                    if flag:
+                        supported_commands.append(name)
+                result.append({
+                    "id": "spotify:" + device["id"],
+                    "name": device.get("name") or "Spotify",
+                    "model": device.get("type", ""),
+                    "group": False,
+                    "transport": "spotify",
+                    "connected": allowed,
+                    "connection": "CONNECTED" if allowed else "RESTRICTED",
                     "state": "PLAYING" if playing else "PAUSED" if current and item else "IDLE",
-                    "title": item.get("name", ""), "artist": ", ".join(a.get("name", "") for a in item.get("artists", [])),
-                    "album": album.get("name", ""), "duration": duration, "position": min(position, duration) if duration else 0,
-                    "can_pause": allowed and not restrictions.get("pausing", False),
-                    "can_seek": allowed and current and duration > 0 and not restrictions.get("seeking", False),
-                    "can_next": allowed and current and not restrictions.get("skipping_next", False),
-                    "can_previous": allowed and current and not restrictions.get("skipping_prev", False),
-                    "can_volume": allowed and volume is not None and device.get("supports_volume", True),
-                    "volume": volume or 0, "muted": False, "app": "Spotify Connect", "service": "spotify",
-                    "artwork": artwork})
+                    "title": item.get("name", ""),
+                    "artist": ", ".join(a.get("name", "") for a in item.get("artists", [])),
+                    "album": album.get("name", ""),
+                    "duration": duration,
+                    "position": min(position, duration) if duration else 0,
+                    "can_pause": can_pause,
+                    "can_seek": can_seek,
+                    "can_next": can_next,
+                    "can_previous": can_previous,
+                    "can_volume": can_volume,
+                    "volume": volume or 0,
+                    "muted": False,
+                    "app": "Spotify Connect",
+                    "service": "spotify",
+                    "artwork": artwork,
+                    "track_url": _spotify_track_url(item),
+                    "can_like": can_like,
+                    "can_dislike": False,
+                    "rating": rating,
+                    "rating_needs_auth": False,
+                    "can_playback_rate": False,
+                    "playback_rate": 1.0,
+                    "can_shuffle": can_shuffle,
+                    "shuffle": shuffle,
+                    "can_repeat": can_repeat,
+                    "repeat": repeat,
+                    "can_tracks": False,
+                    "tracks": [],
+                    "active_tracks": [],
+                    "can_queue": can_queue,
+                    "diagnostics": {
+                        "app_id": "spotify_connect",
+                        "model": device.get("type", ""),
+                        "connection": "CONNECTED" if allowed else "RESTRICTED",
+                        "transport": "spotify_api",
+                        "service": "spotify",
+                        "supported_commands": supported_commands,
+                    },
+                })
             return result
+
+    def queue(self):
+        with self.api_lock:
+            try:
+                data = self.api("GET", "me/player/queue")
+            except (ValueError, requests.RequestException) as exc:
+                return {"supported": False, "items": [], "current_index": None, "reason": str(exc)}
+        items = []
+        current_item = _spotify_queue_item(data.get("currently_playing"), current=True)
+        current_index = None
+        if current_item and current_item["title"]:
+            items.append(current_item)
+            current_index = 0
+        raw_queue = data.get("queue") if isinstance(data.get("queue"), list) else []
+        for entry in raw_queue[:50]:
+            parsed = _spotify_queue_item(entry, current=False)
+            if parsed and parsed["title"]:
+                items.append(parsed)
+        return {"supported": True, "items": items, "current_index": current_index, "reason": ""}
 
     def command(self, key, action, value=None):
         with self.api_lock:
@@ -265,6 +414,56 @@ class SpotifyConnect:
                 if not device["can_seek"] or not math.isfinite(value) or not 0 <= value <= device["duration"]:
                     raise ValueError("Invalid playback position")
                 self.api("PUT", "me/player/seek", params={**params, "position_ms": round(value * 1000)})
+            elif action == "seek_delta":
+                try:
+                    delta = float(value)
+                except (ValueError, TypeError):
+                    delta = float("nan")
+                if not device["can_seek"] or not math.isfinite(delta) or not -30 <= delta <= 30:
+                    raise ValueError("Invalid playback position")
+                target = max(0.0, min(device["duration"], device["position"] + delta))
+                self.api("PUT", "me/player/seek", params={**params, "position_ms": round(target * 1000)})
+            elif action == "rate":
+                if value == "dislike":
+                    raise ValueError("Spotify does not support disliking tracks.")
+                if value not in ("like", "none"):
+                    raise ValueError("Invalid rating")
+                with self.lock:
+                    item_uri = ((self.playback.get("item") or {}).get("uri") or "")
+                if not device["can_like"] or not item_uri.startswith("spotify:track:"):
+                    raise ValueError("Track cannot be rated.")
+                method = "PUT" if value == "like" else "DELETE"
+                try:
+                    self.api(method, "me/library", params={"uris": item_uri})
+                except ValueError as exc:
+                    if "permission" in str(exc).lower() or "premium" in str(exc).lower():
+                        raise ValueError("Reconnect Spotify to allow saving tracks, or check Spotify Premium.") from None
+                    raise
+                with self.lock:
+                    self.library_blocked = False
+                self._store_saved(item_uri, value == "like")
+            elif action == "shuffle":
+                if not isinstance(value, bool) or not device["can_shuffle"]:
+                    raise ValueError("Shuffle is unavailable for this device.")
+                self.api("PUT", "me/player/shuffle", params={**params, "state": "true" if value else "false"})
+                with self.lock:
+                    if isinstance(self.playback, dict):
+                        self.playback["shuffle_state"] = value
+            elif action == "repeat":
+                if value not in ("off", "track", "context") or not device["can_repeat"]:
+                    raise ValueError("Repeat is unavailable for this device.")
+                self.api("PUT", "me/player/repeat", params={**params, "state": value})
+                with self.lock:
+                    if isinstance(self.playback, dict):
+                        self.playback["repeat_state"] = value
+            elif action == "recover":
+                if device["state"] == "IDLE":
+                    self.api("PUT", "me/player", json={"device_ids": [raw_id], "play": True})
+                else:
+                    if device["can_seek"]:
+                        target = max(0.0, device["position"] - 1.0)
+                        self.api("PUT", "me/player/seek", params={**params, "position_ms": round(target * 1000)})
+                    self.api("PUT", "me/player/play", params=params)
             elif action in ("volume", "volume_delta"):
                 try:
                     value = float(value)

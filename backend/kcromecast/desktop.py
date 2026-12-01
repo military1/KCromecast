@@ -17,6 +17,9 @@ from websockets.exceptions import ConnectionClosed
 LOG = logging.getLogger("kcromecast.desktop")
 READ = PropertyAccess.READ
 PATH = "/org/mpris/MediaPlayer2"
+CONTROL_BUS_NAME = "org.kcromecast.Service"
+CONTROL_PATH = "/org/kcromecast/Control"
+CONTROL_INTERFACE = "org.kcromecast.Control"
 
 
 def track_path(device):
@@ -233,6 +236,72 @@ class MediaPlayer(ServiceInterface):
         self.previous_position, self.previous_sample = position, snapshot["sampled_at"]
 
 
+class ControlInterface(ServiceInterface):
+    def __init__(self, runtime):
+        super().__init__(CONTROL_INTERFACE)
+        self.runtime = runtime
+
+    def _target_device_id(self):
+        selected = self.runtime.manager.selected
+        if selected and self.runtime.manager.device_snapshot(selected):
+            return selected
+        devices = self.runtime.manager.all_devices()
+        visible = [device for device in devices if not device.get("hidden")] or devices
+        active = next((device for device in visible if device.get("connected") and device.get("state") in ("PLAYING", "PAUSED", "BUFFERING")), None)
+        if active:
+            return active["id"]
+        connected = next((device for device in visible if device.get("connected")), None)
+        if connected:
+            return connected["id"]
+        return visible[0]["id"] if visible else ""
+
+    async def _run_command(self, action, value=None):
+        device_id = self._target_device_id()
+        if not device_id:
+            if action == "recover":
+                await asyncio.to_thread(self.runtime.manager.reconnect)
+                return
+            raise DBusError("org.kcromecast.Error.Failed", "No speakers are available.")
+        try:
+            await asyncio.to_thread(self.runtime.manager.command, device_id, action, value)
+        except ValueError as error:
+            raise DBusError("org.kcromecast.Error.Failed", str(error)) from None
+        except Exception:
+            raise DBusError("org.kcromecast.Error.Failed", "The receiver could not complete the command.") from None
+
+    @dbus_method()
+    async def Toggle(self):
+        await self._run_command("toggle")
+
+    @dbus_method()
+    async def Next(self):
+        await self._run_command("next")
+
+    @dbus_method()
+    async def Previous(self):
+        await self._run_command("previous")
+
+    @dbus_method()
+    async def SeekDelta(self, offset: "i"):
+        await self._run_command("seek_delta", int(offset))
+
+    @dbus_method()
+    async def VolumeDelta(self, delta: "d"):
+        await self._run_command("volume_delta", float(delta))
+
+    @dbus_method()
+    async def Mute(self):
+        await self._run_command("mute")
+
+    @dbus_method()
+    async def Rate(self, rating: "s"):
+        await self._run_command("rate", str(rating))
+
+    @dbus_method()
+    async def Recover(self):
+        await self._run_command("recover")
+
+
 class DesktopRuntime:
     def __init__(self, manager, token, port=17845, failure_callback=None):
         self.manager, self.token, self.port = manager, token, port
@@ -277,7 +346,9 @@ class DesktopRuntime:
             self.player = MediaPlayer(self)
             session_bus.export(PATH, MediaRoot(self))
             session_bus.export(PATH, self.player)
+            session_bus.export(CONTROL_PATH, ControlInterface(self))
             await session_bus.request_name("org.mpris.MediaPlayer2.kcromecast")
+            await session_bus.request_name(CONTROL_BUS_NAME)
         except Exception:
             LOG.warning("MPRIS is unavailable", exc_info=True)
         try:

@@ -148,4 +148,64 @@ class SleepTests(unittest.TestCase):
         for value in [-1, 1441, float("nan"), float("inf"), "invalid"]:
             with self.subTest(value=value), self.assertRaises(ValueError):
                 self.timer.set("group", value)
+        with self.assertRaises(ValueError):
+            self.timer.set("group", 5, mode="unknown")
+
+    def test_end_of_track_survives_restart_and_exposes_mode(self):
+        self.state.update(title="Track A", artist="Artist", duration=200, position=120)
+        key = "Track A\x00Artist\x00200"
+        snap = self.timer.set("group", mode="end_of_track", fade_seconds=20, track_key=key)
+        self.assertEqual(snap["mode"], "end_of_track")
+        self.assertEqual(snap["device"], "group")
+        restored = self.make_timer()
+        self.assertEqual(restored.snapshot()["mode"], "end_of_track")
+        self.assertEqual(restored.snapshot()["fade_seconds"], 20)
+        self.assertEqual(restored.data["track_key"], key)
+
+    def test_end_of_track_pauses_on_track_change_via_notify_media(self):
+        self.state.update(title="Track A", artist="Artist", duration=200, position=180)
+        self.timer.set("group", mode="end_of_track", track_key="Track A\x00Artist\x00200")
+        self.state.update(title="Track B", artist="Artist", duration=180, position=1)
+        self.timer.notify_media("group", "PLAYING", "Track B\x00Artist\x00180", 1, 180)
+        self.step()
+        self.assertEqual(self.commands, [("group", "pause", None)])
+        self.assertEqual(self.timer.snapshot()["device"], "")
+        self.assertEqual(json.loads(self.path.read_text()), {})
+
+    def test_end_of_track_fades_and_restores_volume_before_pause(self):
+        self.state.update(title="Track A", artist="Artist", duration=200, position=190)
+        self.timer.set("group", mode="end_of_track", fade_seconds=20, track_key="Track A\x00Artist\x00200")
+        self.step()
+        self.assertAlmostEqual(self.state["volume"], 30, delta=2)
+        self.state["position"] = 199.5
+        self.step()
+        self.assertEqual(self.commands[-2:], [("group", "pause", None), ("group", "volume", 60)])
+        self.assertEqual(self.timer.snapshot()["device"], "")
+
+    def test_end_of_track_external_volume_change_cancels_fade(self):
+        self.state.update(title="Track A", artist="Artist", duration=200, position=190)
+        self.timer.set("group", mode="end_of_track", fade_seconds=20, track_key="Track A\x00Artist\x00200")
+        self.step()
+        self.state["volume"] = 45
+        self.step()
+        self.assertEqual(self.state["volume"], 45)
+        self.assertEqual(self.timer.snapshot()["device"], "")
+
+    def test_notify_media_does_not_block_on_slow_timer_command(self):
+        self.timer.set("group", mode="end_of_track", track_key="Track A")
+        entered, release = threading.Event(), threading.Event()
+        def slow_command():
+            with self.timer.condition:
+                entered.set()
+                release.wait(2)
+        worker = threading.Thread(target=slow_command)
+        worker.start()
+        self.assertTrue(entered.wait(1))
+        try:
+            start = time.monotonic()
+            self.timer.notify_media("group", "PLAYING", "Track B", 1, 180)
+            self.assertLess(time.monotonic() - start, .1)
+        finally:
+            release.set()
+            worker.join()
 

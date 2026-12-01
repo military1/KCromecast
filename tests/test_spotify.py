@@ -29,7 +29,15 @@ class SpotifyTests(unittest.TestCase):
         self.assertEqual(query["code_challenge"], [base64.urlsafe_b64encode(digest).decode().rstrip("=")])
         self.assertEqual(query["redirect_uri"], ["http://127.0.0.1:17844/spotify/callback"])
         self.assertNotIn("client_secret", query)
-        self.assertEqual(set(query["scope"][0].split()), {"user-read-playback-state", "user-modify-playback-state"})
+        self.assertEqual(
+            set(query["scope"][0].split()),
+            {
+                "user-read-playback-state",
+                "user-modify-playback-state",
+                "user-library-read",
+                "user-library-modify",
+            },
+        )
 
     @patch("kcromecast.spotify.requests.Session.post")
     def test_callback_is_single_use_and_secrets_stay_out_of_state(self, post):
@@ -118,3 +126,134 @@ class SpotifyTests(unittest.TestCase):
         self.client.devices = [{"id": "speaker", "name": "Speaker", "volume_percent": 20}]
         self.client.command("spotify:speaker", "play")
         api.assert_called_once_with("PUT", "me/player", json={"device_ids": ["speaker"], "play": True})
+
+    def test_snapshot_exposes_track_url_rating_shuffle_repeat_and_diagnostics(self):
+        self.client.devices = [{"id": "spk", "name": "Desk", "type": "Speaker", "volume_percent": 40}]
+        self.client.playback = {
+            "device": {"id": "spk"},
+            "is_playing": True,
+            "progress_ms": 50000,
+            "shuffle_state": True,
+            "repeat_state": "context",
+            "item": {
+                "uri": "spotify:track:12345",
+                "name": "Song",
+                "duration_ms": 180000,
+                "artists": [{"name": "Band"}],
+                "album": {"name": "LP"},
+                "external_urls": {"spotify": "https://open.spotify.com/track/12345"},
+            },
+        }
+        self.client.saved_tracks["spotify:track:12345"] = (True, time.monotonic())
+        snap = self.client.devices_snapshot()[0]
+        self.assertEqual(snap["track_url"], "https://open.spotify.com/track/12345")
+        self.assertTrue(snap["can_like"])
+        self.assertFalse(snap["can_dislike"])
+        self.assertEqual(snap["rating"], "like")
+        self.assertTrue(snap["can_shuffle"])
+        self.assertTrue(snap["shuffle"])
+        self.assertTrue(snap["can_repeat"])
+        self.assertEqual(snap["repeat"], "context")
+        self.assertTrue(snap["can_queue"])
+        self.assertEqual(snap["diagnostics"]["app_id"], "spotify_connect")
+        self.assertEqual(snap["diagnostics"]["transport"], "spotify_api")
+        self.assertIn("like", snap["diagnostics"]["supported_commands"])
+
+        # Reject non-Spotify external_urls
+        self.client.playback["item"]["external_urls"] = {"spotify": "https://evil.example/track/1"}
+        self.assertEqual(self.client.devices_snapshot()[0]["track_url"], "")
+
+    @patch("kcromecast.spotify.requests.Session.request")
+    def test_refresh_handles_library_contains_list_and_403_gracefully(self, request):
+        self.client.credentials = {"client_id": self.client_id, "refresh_token": "r", "access_token": "a", "expires_at": time.time() + 3600}
+
+        def make_resp(status, payload):
+            resp = Mock(status_code=status, content=b"x")
+            resp.json.return_value = payload
+            return resp
+
+        request.side_effect = [
+            make_resp(200, {"devices": [{"id": "spk", "name": "Desk", "volume_percent": 30}]}),
+            make_resp(200, {"device": {"id": "spk"}, "is_playing": True, "item": {"uri": "spotify:track:abc", "name": "S", "duration_ms": 100000}}),
+            make_resp(200, [True]),
+        ]
+        self.client.refresh()
+        self.assertEqual(self.client.devices_snapshot()[0]["rating"], "like")
+
+        # 403 on library/contains must NOT fail playback refresh
+        self.client.saved_tracks.clear()
+        request.side_effect = [
+            make_resp(200, {"devices": [{"id": "spk", "name": "Desk", "volume_percent": 30}]}),
+            make_resp(200, {"device": {"id": "spk"}, "is_playing": True, "item": {"uri": "spotify:track:def", "name": "S2", "duration_ms": 100000}}),
+            make_resp(403, {"error": {"status": 403}}),
+        ]
+        self.client.refresh()
+        self.assertEqual(self.client.error, "")
+        self.assertTrue(self.client.library_blocked)
+        self.assertEqual(self.client.devices_snapshot()[0]["rating"], "")
+
+    @patch.object(SpotifyConnect, "api")
+    def test_commands_rate_seek_delta_shuffle_repeat_and_recover(self, api):
+        self.client.devices = [{"id": "spk", "name": "Desk", "volume_percent": 30}]
+        self.client.playback = {
+            "device": {"id": "spk"},
+            "is_playing": False,
+            "progress_ms": 10000,
+            "item": {"uri": "spotify:track:abc", "name": "S", "duration_ms": 120000},
+        }
+        self.client.command("spotify:spk", "rate", "like")
+        api.assert_called_with("PUT", "me/library", params={"uris": "spotify:track:abc"})
+        self.assertEqual(self.client.devices_snapshot()[0]["rating"], "like")
+
+        self.client.command("spotify:spk", "rate", "none")
+        api.assert_called_with("DELETE", "me/library", params={"uris": "spotify:track:abc"})
+        self.assertEqual(self.client.devices_snapshot()[0]["rating"], "")
+
+        with self.assertRaises(ValueError):
+            self.client.command("spotify:spk", "rate", "dislike")
+
+        self.client.command("spotify:spk", "seek_delta", 10)
+        api.assert_called_with("PUT", "me/player/seek", params={"device_id": "spk", "position_ms": 20000})
+        with self.assertRaises(ValueError):
+            self.client.command("spotify:spk", "seek_delta", 90)
+
+        self.client.command("spotify:spk", "shuffle", True)
+        api.assert_called_with("PUT", "me/player/shuffle", params={"device_id": "spk", "state": "true"})
+
+        self.client.command("spotify:spk", "repeat", "track")
+        api.assert_called_with("PUT", "me/player/repeat", params={"device_id": "spk", "state": "track"})
+        with self.assertRaises(ValueError):
+            self.client.command("spotify:spk", "repeat", "invalid")
+
+        api.reset_mock()
+        self.client.command("spotify:spk", "recover")
+        self.assertEqual(api.call_count, 2)
+        self.assertEqual(api.call_args_list[0].args[:2], ("PUT", "me/player/seek"))
+        self.assertEqual(api.call_args_list[1].args[:2], ("PUT", "me/player/play"))
+
+    @patch("kcromecast.spotify.requests.Session.request")
+    def test_queue_returns_items_and_handles_403_gracefully(self, request):
+        self.client.credentials = {"client_id": self.client_id, "refresh_token": "r", "access_token": "a", "expires_at": time.time() + 3600}
+        request.return_value = Mock(status_code=200, content=b"x")
+        request.return_value.json.return_value = {
+            "currently_playing": {
+                "id": "t1", "name": "Now", "duration_ms": 180000,
+                "artists": [{"name": "A1"}], "album": {"name": "Alb"},
+                "external_urls": {"spotify": "https://open.spotify.com/track/t1"},
+            },
+            "queue": [
+                {"id": "t2", "name": "Next", "duration_ms": 200000, "artists": [{"name": "A2"}], "album": {"name": "Alb2"}},
+            ],
+        }
+        q = self.client.queue()
+        self.assertTrue(q["supported"])
+        self.assertEqual(q["current_index"], 0)
+        self.assertEqual(len(q["items"]), 2)
+        self.assertTrue(q["items"][0]["current"])
+        self.assertEqual(q["items"][1]["title"], "Next")
+
+        request.return_value = Mock(status_code=403, content=b"x")
+        q_denied = self.client.queue()
+        self.assertFalse(q_denied["supported"])
+        self.assertEqual(q_denied["items"], [])
+        self.assertTrue(q_denied["reason"])

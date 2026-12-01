@@ -276,3 +276,384 @@ msgstr "Spotify API quota is exhausted. Try again later."
 
 msgid "Sleep timer expired while the computer or speakers were unavailable."
 msgstr "Sleep timer expired while the computer or speakers were unavailable."
+
+msgid "Panel label:"
+msgstr "Panel label:"
+
+msgid "Show current track on panel"
+msgstr "Show current track on panel"
+
+msgid "Show volume on panel"
+msgstr "Show volume on panel"
+
+msgid "Global shortcuts"
+msgstr "Global shortcuts"
+
+msgid "Bind these commands in System Settings → Keyboard → Shortcuts:"
+msgstr "Bind these commands in System Settings → Keyboard → Shortcuts:"
+
+msgid "Muted"
+msgstr "Muted"
+
+msgid "Open in YouTube Music"
+msgstr "Open in YouTube Music"
+
+msgid "Open in YouTube"
+msgstr "Open in YouTube"
+
+msgid "Open in Spotify"
+msgstr "Open in Spotify"
+
+msgid "Open track"
+msgstr "Open track"
+
+msgid "YouTube account connected"
+msgstr "YouTube account connected"
+
+msgid "Connect Google OAuth to rate YouTube and YouTube Music tracks from your desktop."
+msgstr "Connect Google OAuth to rate YouTube and YouTube Music tracks from your desktop."
+
+msgid "Google OAuth Client ID"
+msgstr "Google OAuth Client ID"
+
+msgid "Client Secret (optional)"
+msgstr "Client Secret (optional)"
+
+msgid "Register this redirect URI in Google Cloud Console:"
+msgstr "Register this redirect URI in Google Cloud Console:"
+
+msgid "Open Google Cloud Console"
+msgstr "Open Google Cloud Console"
+
+msgid "Sign in with Google"
+msgstr "Sign in with Google"
+
+msgid "YouTube did not respond. Try again."
+msgstr "YouTube did not respond. Try again."
+
+msgid "Up next"
+msgstr "Up next"
+
+msgid "Loading queue…"
+msgstr "Loading queue…"
+
+msgid "Queue is not available for this app."
+msgstr "Queue is not available for this app."
+
+msgid "No upcoming tracks in the queue."
+msgstr "No upcoming tracks in the queue."
+
+msgid "Untitled track"
+msgstr "Untitled track"
+
+msgid "Device info"
+msgstr "Device info"
+
+msgid "Device info…"
+msgstr "Device info…"
+
+msgid "Speaker"
+msgstr "Speaker"
+
+msgid "Model"
+msgstr "Model"
+
+msgid "Connection"
+msgstr "Connection"
+
+msgid "Transport"
+msgstr "Transport"
+
+msgid "Service"
+msgstr "Service"
+
+msgid "App"
+msgstr "App"
+
+msgid "App ID"
+msgstr "App ID"
+
+msgid "Supported commands"
+msgstr "Supported commands"
+
+msgid "None"
+msgstr "None"
+
+msgid "Copy info"
+msgstr "Copy info"
+
+msgid "Copied"
+msgstr "Copied"
+
+msgid "Back 10 seconds"
+msgstr "Back 10 seconds"
+
+msgid "Forward 10 seconds"
+msgstr "Forward 10 seconds"
+
+msgid "Connect YouTube to rate tracks"
+msgstr "Connect YouTube to rate tracks"
+
+msgid "Like"
+msgstr "Like"
+
+msgid "Remove like"
+msgstr "Remove like"
+
+msgid "Dislike"
+msgstr "Dislike"
+
+msgid "Remove dislike"
+msgstr "Remove dislike"
+
+msgid "Shuffle"
+msgstr "Shuffle"
+
+msgid "Disable shuffle"
+msgstr "Disable shuffle"
+
+msgid "Repeat off"
+msgstr "Repeat off"
+
+msgid "Repeat all"
+msgstr "Repeat all"
+
+msgid "Repeat one"
+msgstr "Repeat one"
+
+msgid "Playback speed"
+msgstr "Playback speed"
+
+msgid "Audio and subtitles"
+msgstr "Audio and subtitles"
+
+msgid "Audio track"
+msgstr "Audio track"
+
+msgid "Subtitles"
+msgstr "Subtitles"
+
+msgid "Off"
+msgstr "Off"
+
+msgid "Track %1"
+msgstr "Track %1"
+
+msgid "End of track"
+msgstr "End of track"
+
+msgid "Stop at end of current track"
+msgstr "Stop at end of current track"
+
+msgid "Sleep at end of track"
+msgstr "Sleep at end of track"
+
+msgid "Recover playback"
+msgstr "Recover playback"
+
+msgid "Pin speaker"
+msgstr "Pin speaker"
+
+msgid "Unpin speaker"
+msgstr "Unpin speaker"
+
+msgid "Hide speaker"
+msgstr "Hide speaker"
+
+msgid "Show speaker"
+msgstr "Show speaker"
+
+msgid "All speakers are hidden."
+msgstr "All speakers are hidden."
+
+msgid "Show hidden speakers (%1)"
+msgstr "Show hidden speakers (%1)"
+
+msgid "Follow active speaker"
+msgstr "Follow active speaker"
+
+msgid "Connect your YouTube account first."
+msgstr "Connect your YouTube account first."
+
+msgid "Enter a valid Google OAuth Client ID."
+msgstr "Enter a valid Google OAuth Client ID."
+
+msgid "Enter a valid Google OAuth Client Secret."
+msgstr "Enter a valid Google OAuth Client Secret."
+
+msgid "YouTube sign-in expired. Try again."
+msgstr "YouTube sign-in expired. Try again."
+
+msgid "YouTube sign-in was cancelled."
+msgstr "YouTube sign-in was cancelled."
+
+msgid "Could not sign in to YouTube. Check the Client ID and redirect URI."
+msgstr "Could not sign in to YouTube. Check the Client ID and redirect URI."
+
+msgid "YouTube API quota is exhausted. Try again later."
+msgstr "YouTube API quota is exhausted. Try again later."
+
+msgid "YouTube is busy. Try again later."
+msgstr "YouTube is busy. Try again later."
+
+msgid "YouTube rejected this request. Check your OAuth permissions."
+msgstr "YouTube rejected this request. Check your OAuth permissions."
+
+msgid "YouTube integration is unavailable."
+msgstr "YouTube integration is unavailable."
+
+msgid "Missing refresh token"
+msgstr "Missing refresh token"
+
+msgid "Invalid device identifier"
+msgstr "Invalid device identifier"
+
+msgid "Invalid follow_active preference"
+msgstr "Invalid follow_active preference"
+
+msgid "Invalid playback speed"
+msgstr "Invalid playback speed"
+
+msgid "Invalid preferences"
+msgstr "Invalid preferences"
+
+msgid "Invalid queue item"
+msgstr "Invalid queue item"
+
+msgid "Invalid rating"
+msgstr "Invalid rating"
+
+msgid "Invalid repeat mode"
+msgstr "Invalid repeat mode"
+
+msgid "Invalid seek offset"
+msgstr "Invalid seek offset"
+
+msgid "Invalid shuffle setting"
+msgstr "Invalid shuffle setting"
+
+msgid "Invalid track selection"
+msgstr "Invalid track selection"
+
+msgid "Playback speed is unavailable for this stream."
+msgstr "Playback speed is unavailable for this stream."
+
+msgid "Reconnect Spotify to allow saving tracks, or check Spotify Premium."
+msgstr "Reconnect Spotify to allow saving tracks, or check Spotify Premium."
+
+msgid "Repeat is unavailable for this device."
+msgstr "Repeat is unavailable for this device."
+
+msgid "Repeat is unavailable for this stream."
+msgstr "Repeat is unavailable for this stream."
+
+msgid "Shuffle is unavailable for this device."
+msgstr "Shuffle is unavailable for this device."
+
+msgid "Shuffle is unavailable for this stream."
+msgstr "Shuffle is unavailable for this stream."
+
+msgid "Spotify does not support disliking tracks."
+msgstr "Spotify does not support disliking tracks."
+
+msgid "This service does not support dislikes."
+msgstr "This service does not support dislikes."
+
+msgid "This service does not support likes."
+msgstr "This service does not support likes."
+
+msgid "This service does not support ratings."
+msgstr "This service does not support ratings."
+
+msgid "This track cannot be rated."
+msgstr "This track cannot be rated."
+
+msgid "Track cannot be rated."
+msgstr "Track cannot be rated."
+
+msgid "Track selection is unavailable for this stream."
+msgstr "Track selection is unavailable for this stream."
+
+msgid "Spotify is not connected."
+msgstr "Spotify is not connected."
+
+msgid "The speakers are unavailable."
+msgstr "The speakers are unavailable."
+
+msgid "This app does not expose its playback queue."
+msgstr "This app does not expose its playback queue."
+
+msgid "Advanced: Google OAuth API"
+msgstr "Advanced: Google OAuth API"
+
+msgid "Browser profile"
+msgstr "Browser profile"
+
+msgid "Connect from %1"
+msgstr "Connect from %1"
+
+msgid "Connect from browser"
+msgstr "Connect from browser"
+
+msgid "Connected via %1"
+msgstr "Connected via %1"
+
+msgid "Connected via %1 · %2"
+msgstr "Connected via %1 · %2"
+
+msgid "Connected via Google OAuth"
+msgstr "Connected via Google OAuth"
+
+msgid "Invalid browser identifier"
+msgstr "Invalid browser identifier"
+
+msgid "Like, Dislike, and YouTube Music queue are ready."
+msgstr "Like, Dislike, and YouTube Music queue are ready."
+
+msgid "Open YouTube Music"
+msgstr "Open YouTube Music"
+
+msgid "Refresh session"
+msgstr "Refresh session"
+
+msgid "Reuse your local browser's YouTube Music session to rate tracks and view the queue — no API keys required."
+msgstr "Reuse your local browser's YouTube Music session to rate tracks and view the queue — no API keys required."
+
+msgid "Sign in to YouTube Music in your default browser, then click Refresh."
+msgstr "Sign in to YouTube Music in your default browser, then click Refresh."
+
+msgid "default"
+msgstr "default"
+
+msgid "AES decrypt failed"
+msgstr "AES decrypt failed"
+
+msgid "AES init failed"
+msgstr "AES init failed"
+
+msgid "AES padding check failed"
+msgstr "AES padding check failed"
+
+msgid "Browser Safe Storage key is unavailable."
+msgstr "Browser Safe Storage key is unavailable."
+
+msgid "Could not initialize AES cipher"
+msgstr "Could not initialize AES cipher"
+
+msgid "Invalid AES input"
+msgstr "Invalid AES input"
+
+msgid "Selected browser profile was not found."
+msgstr "Selected browser profile was not found."
+
+msgid "Sign in to YouTube Music in your browser first, then try again."
+msgstr "Sign in to YouTube Music in your browser first, then try again."
+
+msgid "System crypto library is unavailable."
+msgstr "System crypto library is unavailable."
+
+msgid "YouTube Music session expired. Reconnect from your browser."
+msgstr "YouTube Music session expired. Reconnect from your browser."
+
+msgid "YouTube Music session is missing required cookies."
+msgstr "YouTube Music session is missing required cookies."

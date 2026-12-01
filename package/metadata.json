@@ -7,7 +7,7 @@
     "Description[ru]": "Пульт Chromecast для KDE Plasma",
     "Category": "Multimedia",
     "Icon": "org.kcromecast.widget",
-    "Version": "1.1.1",
+    "Version": "1.2.0",
     "License": "GPL-3.0-or-later",
     "Authors": [
       {

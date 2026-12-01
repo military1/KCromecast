@@ -314,3 +314,384 @@ msgstr "Лимит API Spotify исчерпан. Попробуйте позже
 
 msgid "Sleep timer expired while the computer or speakers were unavailable."
 msgstr "Таймер истёк, пока компьютер или колонки были недоступны."
+
+msgid "Panel label:"
+msgstr "Подпись на панели:"
+
+msgid "Show current track on panel"
+msgstr "Показывать текущий трек на панели"
+
+msgid "Show volume on panel"
+msgstr "Показывать громкость на панели"
+
+msgid "Global shortcuts"
+msgstr "Глобальные сочетания клавиш"
+
+msgid "Bind these commands in System Settings → Keyboard → Shortcuts:"
+msgstr "Назначьте эти команды в «Параметры системы → Клавиатура → Комбинации клавиш»:"
+
+msgid "Muted"
+msgstr "Без звука"
+
+msgid "Open in YouTube Music"
+msgstr "Открыть в YouTube Music"
+
+msgid "Open in YouTube"
+msgstr "Открыть в YouTube"
+
+msgid "Open in Spotify"
+msgstr "Открыть в Spotify"
+
+msgid "Open track"
+msgstr "Открыть трек"
+
+msgid "YouTube account connected"
+msgstr "Аккаунт YouTube подключён"
+
+msgid "Connect Google OAuth to rate YouTube and YouTube Music tracks from your desktop."
+msgstr "Подключите Google OAuth, чтобы оценивать треки YouTube и YouTube Music с компьютера."
+
+msgid "Google OAuth Client ID"
+msgstr "Client ID Google OAuth"
+
+msgid "Client Secret (optional)"
+msgstr "Client Secret (необязательно)"
+
+msgid "Register this redirect URI in Google Cloud Console:"
+msgstr "Добавьте этот адрес возврата в Google Cloud Console:"
+
+msgid "Open Google Cloud Console"
+msgstr "Открыть Google Cloud Console"
+
+msgid "Sign in with Google"
+msgstr "Войти через Google"
+
+msgid "YouTube did not respond. Try again."
+msgstr "YouTube не ответил. Попробуйте снова."
+
+msgid "Up next"
+msgstr "Далее в очереди"
+
+msgid "Loading queue…"
+msgstr "Загрузка очереди…"
+
+msgid "Queue is not available for this app."
+msgstr "Очередь недоступна для этого приложения."
+
+msgid "No upcoming tracks in the queue."
+msgstr "В очереди нет следующих треков."
+
+msgid "Untitled track"
+msgstr "Без названия"
+
+msgid "Device info"
+msgstr "Сведения об устройстве"
+
+msgid "Device info…"
+msgstr "Сведения об устройстве…"
+
+msgid "Speaker"
+msgstr "Колонка"
+
+msgid "Model"
+msgstr "Модель"
+
+msgid "Connection"
+msgstr "Подключение"
+
+msgid "Transport"
+msgstr "Транспорт"
+
+msgid "Service"
+msgstr "Сервис"
+
+msgid "App"
+msgstr "Приложение"
+
+msgid "App ID"
+msgstr "ID приложения"
+
+msgid "Supported commands"
+msgstr "Поддерживаемые команды"
+
+msgid "None"
+msgstr "Нет"
+
+msgid "Copy info"
+msgstr "Копировать сведения"
+
+msgid "Copied"
+msgstr "Скопировано"
+
+msgid "Back 10 seconds"
+msgstr "Назад на 10 секунд"
+
+msgid "Forward 10 seconds"
+msgstr "Вперёд на 10 секунд"
+
+msgid "Connect YouTube to rate tracks"
+msgstr "Подключите YouTube для оценки треков"
+
+msgid "Like"
+msgstr "Нравится"
+
+msgid "Remove like"
+msgstr "Убрать отметку «Нравится»"
+
+msgid "Dislike"
+msgstr "Не нравится"
+
+msgid "Remove dislike"
+msgstr "Убрать отметку «Не нравится»"
+
+msgid "Shuffle"
+msgstr "Перемешивание"
+
+msgid "Disable shuffle"
+msgstr "Выключить перемешивание"
+
+msgid "Repeat off"
+msgstr "Повтор выключен"
+
+msgid "Repeat all"
+msgstr "Повторять все"
+
+msgid "Repeat one"
+msgstr "Повторять текущий трек"
+
+msgid "Playback speed"
+msgstr "Скорость воспроизведения"
+
+msgid "Audio and subtitles"
+msgstr "Звук и субтитры"
+
+msgid "Audio track"
+msgstr "Аудиодорожка"
+
+msgid "Subtitles"
+msgstr "Субтитры"
+
+msgid "Off"
+msgstr "Выкл."
+
+msgid "Track %1"
+msgstr "Дорожка %1"
+
+msgid "End of track"
+msgstr "До конца трека"
+
+msgid "Stop at end of current track"
+msgstr "Остановить в конце текущего трека"
+
+msgid "Sleep at end of track"
+msgstr "Пауза в конце трека"
+
+msgid "Recover playback"
+msgstr "Восстановить воспроизведение"
+
+msgid "Pin speaker"
+msgstr "Закрепить колонку"
+
+msgid "Unpin speaker"
+msgstr "Открепить колонку"
+
+msgid "Hide speaker"
+msgstr "Скрыть колонку"
+
+msgid "Show speaker"
+msgstr "Показать колонку"
+
+msgid "All speakers are hidden."
+msgstr "Все колонки скрыты."
+
+msgid "Show hidden speakers (%1)"
+msgstr "Показать скрытые колонки (%1)"
+
+msgid "Follow active speaker"
+msgstr "Переключаться на активную колонку"
+
+msgid "Connect your YouTube account first."
+msgstr "Сначала подключите аккаунт YouTube."
+
+msgid "Enter a valid Google OAuth Client ID."
+msgstr "Введите правильный Client ID Google OAuth."
+
+msgid "Enter a valid Google OAuth Client Secret."
+msgstr "Введите правильный Client Secret Google OAuth."
+
+msgid "YouTube sign-in expired. Try again."
+msgstr "Время входа в YouTube истекло. Попробуйте снова."
+
+msgid "YouTube sign-in was cancelled."
+msgstr "Вход в YouTube отменён."
+
+msgid "Could not sign in to YouTube. Check the Client ID and redirect URI."
+msgstr "Не удалось войти в YouTube. Проверьте Client ID и адрес возврата."
+
+msgid "YouTube API quota is exhausted. Try again later."
+msgstr "Лимит API YouTube исчерпан. Попробуйте позже."
+
+msgid "YouTube is busy. Try again later."
+msgstr "YouTube занят. Попробуйте позже."
+
+msgid "YouTube rejected this request. Check your OAuth permissions."
+msgstr "YouTube отклонил запрос. Проверьте разрешения OAuth."
+
+msgid "YouTube integration is unavailable."
+msgstr "Интеграция YouTube недоступна."
+
+msgid "Missing refresh token"
+msgstr "Отсутствует токен обновления"
+
+msgid "Invalid device identifier"
+msgstr "Недопустимый идентификатор устройства"
+
+msgid "Invalid follow_active preference"
+msgstr "Недопустимая настройка автопереключения"
+
+msgid "Invalid playback speed"
+msgstr "Недопустимая скорость воспроизведения"
+
+msgid "Invalid preferences"
+msgstr "Недопустимые настройки"
+
+msgid "Invalid queue item"
+msgstr "Недопустимый элемент очереди"
+
+msgid "Invalid rating"
+msgstr "Недопустимая оценка"
+
+msgid "Invalid repeat mode"
+msgstr "Недопустимый режим повтора"
+
+msgid "Invalid seek offset"
+msgstr "Недопустимое смещение перемотки"
+
+msgid "Invalid shuffle setting"
+msgstr "Недопустимая настройка перемешивания"
+
+msgid "Invalid track selection"
+msgstr "Недопустимый выбор дорожки"
+
+msgid "Playback speed is unavailable for this stream."
+msgstr "Скорость воспроизведения недоступна для этой трансляции."
+
+msgid "Reconnect Spotify to allow saving tracks, or check Spotify Premium."
+msgstr "Переподключите Spotify для сохранения треков или проверьте подписку Premium."
+
+msgid "Repeat is unavailable for this device."
+msgstr "Повтор недоступен для этого устройства."
+
+msgid "Repeat is unavailable for this stream."
+msgstr "Повтор недоступен для этой трансляции."
+
+msgid "Shuffle is unavailable for this device."
+msgstr "Перемешивание недоступно для этого устройства."
+
+msgid "Shuffle is unavailable for this stream."
+msgstr "Перемешивание недоступно для этой трансляции."
+
+msgid "Spotify does not support disliking tracks."
+msgstr "Spotify не поддерживает дизлайки."
+
+msgid "This service does not support dislikes."
+msgstr "Этот сервис не поддерживает дизлайки."
+
+msgid "This service does not support likes."
+msgstr "Этот сервис не поддерживает лайки."
+
+msgid "This service does not support ratings."
+msgstr "Этот сервис не поддерживает оценки."
+
+msgid "This track cannot be rated."
+msgstr "Этот трек нельзя оценить."
+
+msgid "Track cannot be rated."
+msgstr "Трек нельзя оценить."
+
+msgid "Track selection is unavailable for this stream."
+msgstr "Выбор дорожек недоступен для этой трансляции."
+
+msgid "Spotify is not connected."
+msgstr "Spotify не подключён."
+
+msgid "The speakers are unavailable."
+msgstr "Колонки недоступны."
+
+msgid "This app does not expose its playback queue."
+msgstr "Это приложение не передаёт очередь воспроизведения."
+
+msgid "Advanced: Google OAuth API"
+msgstr "Дополнительно: Google OAuth API"
+
+msgid "Browser profile"
+msgstr "Профиль браузера"
+
+msgid "Connect from %1"
+msgstr "Подключить из %1"
+
+msgid "Connect from browser"
+msgstr "Подключить из браузера"
+
+msgid "Connected via %1"
+msgstr "Подключено через %1"
+
+msgid "Connected via %1 · %2"
+msgstr "Подключено через %1 · %2"
+
+msgid "Connected via Google OAuth"
+msgstr "Подключено через Google OAuth"
+
+msgid "Invalid browser identifier"
+msgstr "Недопустимый идентификатор браузера"
+
+msgid "Like, Dislike, and YouTube Music queue are ready."
+msgstr "Лайки, дизлайки и очередь YouTube Music готовы к работе."
+
+msgid "Open YouTube Music"
+msgstr "Открыть YouTube Music"
+
+msgid "Refresh session"
+msgstr "Обновить сессию"
+
+msgid "Reuse your local browser's YouTube Music session to rate tracks and view the queue — no API keys required."
+msgstr "Использует сессию YouTube Music из вашего браузера для оценок и очереди — без ключей API."
+
+msgid "Sign in to YouTube Music in your default browser, then click Refresh."
+msgstr "Войдите в YouTube Music в браузере по умолчанию и нажмите «Обновить»."
+
+msgid "default"
+msgstr "по умолчанию"
+
+msgid "AES decrypt failed"
+msgstr "Ошибка расшифровки AES"
+
+msgid "AES init failed"
+msgstr "Ошибка инициализации AES"
+
+msgid "AES padding check failed"
+msgstr "Ошибка проверки заполнения AES"
+
+msgid "Browser Safe Storage key is unavailable."
+msgstr "Ключ безопасного хранилища браузера недоступен."
+
+msgid "Could not initialize AES cipher"
+msgstr "Не удалось инициализировать шифр AES"
+
+msgid "Invalid AES input"
+msgstr "Недопустимые входные данные AES"
+
+msgid "Selected browser profile was not found."
+msgstr "Выбранный профиль браузера не найден."
+
+msgid "Sign in to YouTube Music in your browser first, then try again."
+msgstr "Сначала войдите в YouTube Music в браузере, затем попробуйте снова."
+
+msgid "System crypto library is unavailable."
+msgstr "Системная криптографическая библиотека недоступна."
+
+msgid "YouTube Music session expired. Reconnect from your browser."
+msgstr "Сессия YouTube Music истекла. Подключитесь из браузера заново."
+
+msgid "YouTube Music session is missing required cookies."
+msgstr "В сессии YouTube Music отсутствуют необходимые файлы cookie."

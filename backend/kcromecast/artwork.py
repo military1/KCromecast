@@ -38,7 +38,7 @@ class ArtworkCache:
         temporary = path.with_suffix(".tmp")
         try:
             if not path.exists():
-                request = Request(url, headers={"User-Agent": "KCromecast/1.1"})
+                request = Request(url, headers={"User-Agent": "KCromecast/1.2"})
                 with urlopen(request, timeout=8) as response:
                     if not response.headers.get("Content-Type", "").startswith("image/"):
                         raise ValueError("Not an image")

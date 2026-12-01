@@ -3,13 +3,14 @@ import "SnapshotOrder.js" as SnapshotOrder
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PC
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
 
 PlasmoidItem {
     id: root
     property var devices: []
-    property var sleepTimer: ({ remaining: 0, device: "", minutes: 0 })
+    property var sleepTimer: ({ remaining: 0, device: "", minutes: 0, mode: "timer", fade_seconds: 0, fading: false })
     property bool online: false
     property bool reading: false
     property var requests: []
@@ -22,6 +23,8 @@ PlasmoidItem {
     property real sampledAt: 0
     property real displayClock: Date.now()
     property var spotify: ({connected: false, client_id: "", error: ""})
+    property var youtube: ({connected: false, configured: false, mode: "", browser: "", account: "", browsers: [], error: ""})
+    property var preferences: ({hidden: [], pinned: [], follow_active: false})
     property string errorText: ""
     readonly property bool busy: commandRunning
     readonly property string selectedId: Plasmoid.configuration.preferredDevice
@@ -29,20 +32,58 @@ PlasmoidItem {
     readonly property bool available: online && !!device.connected
     readonly property bool active: available && ["PLAYING", "PAUSED", "BUFFERING"].includes(device.state)
     readonly property bool playing: active && device.state !== "PAUSED"
-    readonly property int sleepRemaining: sleepTimer.device === selectedId
-        ? Math.max(0, Math.ceil((sleepTimer.deadline * 1000 - displayClock) / 1000)) : 0
+    readonly property string sleepDevice: sleepTimer.device || sleepTimer.device_id || ""
+    readonly property bool sleepEndOfTrack: sleepDevice === selectedId && sleepTimer.mode === "end_of_track"
+    readonly property int sleepRemaining: (sleepDevice === selectedId && sleepTimer.mode !== "end_of_track")
+        ? Math.max(0, Math.ceil(((sleepTimer.deadline || sleepTimer.ends_at || 0) * 1000 - displayClock) / 1000)) : 0
+    readonly property bool sleepActive: sleepEndOfTrack || sleepRemaining > 0
     readonly property real playbackPosition: {
         var position = Number(device.position) || 0;
-        if (playing && device.state === "PLAYING") position += Math.max(0, (displayClock - sampledAt) / 1000);
+        var rate = Number(device.playback_rate);
+        if (!(rate > 0)) rate = 1;
+        if (playing && device.state === "PLAYING") position += Math.max(0, (displayClock - sampledAt) / 1000) * rate;
         return device.duration ? Math.min(position, device.duration) : position;
     }
     readonly property bool reducedMotion: Plasmoid.configuration.reduceMotion
+    readonly property string panelLabelText: {
+        var parts = [];
+        if (Plasmoid.configuration.showPanelTrack && active && device.title) parts.push(device.title);
+        if (Plasmoid.configuration.showPanelVolume && available && device.can_volume !== false) {
+            parts.push(device.muted ? L10n.tr(Qt.locale(), "Muted") : Math.round(device.volume || 0) + "%");
+        }
+        return parts.join(" · ");
+    }
 
     Plasmoid.title: "KCromecast"
     Plasmoid.icon: Qt.resolvedUrl("../icons/kcromecast.svg")
     Plasmoid.status: PlasmaCore.Types.ActiveStatus
     Plasmoid.backgroundHints: PlasmaCore.Types.DefaultBackground | PlasmaCore.Types.ConfigurableBackground
     Plasmoid.onActivated: root.expanded = !root.expanded
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            text: root.playing ? L10n.tr(Qt.locale(), "Pause") : L10n.tr(Qt.locale(), "Play")
+            icon.name: root.playing ? "media-playback-pause" : "media-playback-start"
+            enabled: root.available && (root.device.state === "PAUSED" || !!root.device.can_pause) && (root.active || root.device.transport === "spotify") && !root.busy
+            onTriggered: root.send("toggle")
+        },
+        PlasmaCore.Action {
+            text: root.device.muted ? L10n.tr(Qt.locale(), "Unmute") : L10n.tr(Qt.locale(), "Mute")
+            icon.name: root.device.muted ? "audio-volume-muted" : "audio-volume-high"
+            enabled: root.available && root.device.transport !== "spotify"
+            onTriggered: root.send("mute")
+        },
+        PlasmaCore.Action {
+            text: L10n.tr(Qt.locale(), "Reconnect speakers")
+            icon.name: "view-refresh"
+            onTriggered: root.refresh()
+        },
+        PlasmaCore.Action {
+            text: L10n.tr(Qt.locale(), "Stop casting")
+            icon.name: "media-playback-stop"
+            enabled: root.active
+            onTriggered: root.send("stop")
+        }
+    ]
     preferredRepresentation: compactRepresentation
     toolTipMainText: root.active ? root.device.title || "KCromecast" : "KCromecast"
     toolTipSubText: root.active ? (root.device.artist || "") + "\n" + (root.device.name || "")
@@ -63,7 +104,9 @@ PlasmoidItem {
         root.online = true;
         if (JSON.stringify(root.devices) !== JSON.stringify(data.devices || [])) root.devices = data.devices || [];
         root.spotify = data.spotify || ({connected: false, client_id: "", error: ""});
-        root.sleepTimer = data.sleep || ({ remaining: 0, device: "" });
+        root.youtube = data.youtube || ({connected: false, configured: false, mode: "", browser: "", account: "", browsers: [], error: ""});
+        root.preferences = data.preferences || ({hidden: [], pinned: [], follow_active: false});
+        root.sleepTimer = data.sleep || ({ remaining: 0, device: "", mode: "timer", fade_seconds: 0, fading: false });
         if (data.error) root.errorText = L10n.tr(Qt.locale(), data.error);
         if (!root.selectionSynced && root.selectedId && root.devices.some(d => d.id === root.selectedId)) {
             root.selectionSynced = true;
@@ -121,13 +164,22 @@ PlasmoidItem {
         dismissError.restart();
     }
 
+    function updatePreferences(payload, done) {
+        root.errorText = "";
+        root.request("POST", "preferences", payload, function(status, response) {
+            if (status !== 200) root.showError((response && response.error) || "The speakers did not respond. Try again.");
+            if (done) done(status, response);
+        });
+    }
+
     function send(action, value) {
-        if (!root.selectedId || (!root.available && action !== "sleep")) return;
+        if (!root.selectedId || (!root.available && action !== "sleep" && action !== "recover")) return;
         var job = {device: root.selectedId, action: action, value: value};
         var queue = root.commandQueue.slice();
         var last = queue.length ? queue[queue.length - 1] : null;
-        if (last && last.device === job.device && last.action === action && ["volume", "seek", "volume_delta"].includes(action)) {
+        if (last && last.device === job.device && last.action === action && ["volume", "seek", "volume_delta", "seek_delta"].includes(action)) {
             if (action === "volume_delta") job.value = Math.max(-10, Math.min(10, Number(last.value) + Number(value)));
+            if (action === "seek_delta") job.value = Math.max(-30, Math.min(30, Number(last.value) + Number(value)));
             queue[queue.length - 1] = job;
         } else if (queue.length < 8) queue.push(job);
         root.commandQueue = queue;
@@ -188,6 +240,11 @@ PlasmoidItem {
 
     compactRepresentation: MouseArea {
         id: compact
+        readonly property bool horizontalPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+        readonly property bool showLabel: horizontalPanel && root.panelLabelText.length > 0
+        Layout.minimumWidth: showLabel ? Math.min(200, compactRow.implicitWidth + 8) : -1
+        Layout.preferredWidth: showLabel ? Math.min(200, compactRow.implicitWidth + 8) : -1
+        Layout.maximumWidth: showLabel ? 210 : -1
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
@@ -208,23 +265,46 @@ PlasmoidItem {
             interval: 140
             onTriggered: { root.send("volume_delta", compact.volumeDelta); compact.volumeDelta = 0; }
         }
-        Image {
+        RowLayout {
+            id: compactRow
             anchors.fill: parent
-            anchors.margins: 2
-            source: Qt.resolvedUrl("../icons/kcromecast.svg")
-            fillMode: Image.PreserveAspectFit
-            smooth: true
-            opacity: compact.containsMouse ? 1 : 0.9
-        }
-        Rectangle {
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: 3
-            width: 8; height: 8; radius: 4
-            visible: root.active
-            color: root.playing ? "#7ce6b3" : "#f2cf87"
-            border.color: Kirigami.Theme.backgroundColor
-            border.width: 1
+            anchors.leftMargin: compact.showLabel ? 2 : 0
+            anchors.rightMargin: compact.showLabel ? 4 : 0
+            spacing: 5
+            Item {
+                Layout.preferredWidth: compact.showLabel ? Math.max(18, compact.height - 4) : compact.width
+                Layout.preferredHeight: compact.showLabel ? Math.max(18, compact.height - 4) : compact.height
+                Layout.fillWidth: !compact.showLabel
+                Layout.fillHeight: !compact.showLabel
+                Layout.alignment: Qt.AlignVCenter
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    source: Qt.resolvedUrl("../icons/kcromecast.svg")
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    opacity: compact.containsMouse ? 1 : 0.9
+                }
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: 3
+                    width: 8; height: 8; radius: 4
+                    visible: root.active
+                    color: root.playing ? "#7ce6b3" : "#f2cf87"
+                    border.color: Kirigami.Theme.backgroundColor
+                    border.width: 1
+                }
+            }
+            PC.Label {
+                visible: compact.showLabel
+                text: root.panelLabelText
+                elide: Text.ElideRight
+                Layout.maximumWidth: 164
+                Layout.alignment: Qt.AlignVCenter
+                font.pixelSize: Math.max(10, Math.min(12, Math.round(compact.height * 0.42)))
+                opacity: compact.containsMouse ? 1 : 0.92
+            }
         }
     }
 

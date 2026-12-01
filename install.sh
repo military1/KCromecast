@@ -2,7 +2,7 @@
 # Install the widget and its companion service from a checkout or GitHub release.
 set -euo pipefail
 
-VERSION="1.1.1"
+VERSION="1.2.0"
 REPOSITORY="military1/KCromecast"
 NO_PACKAGES=0
 CHECK_ONLY=0
